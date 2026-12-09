@@ -108,9 +108,56 @@ h1 {
   object-position: center;
 }
 
-.carousel-control {
+.carousel-caption-custom {
   position: absolute;
   z-index: 1;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 5rem 5rem 1.5rem;
+  color: #fff;
+  text-align: left;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgb(0 0 0 / 0.55) 38%,
+    rgb(0 0 0 / 0.88) 100%
+  );
+}
+
+.carousel-caption-custom h3 {
+  margin: 0;
+  color: #fff;
+  font-family: var(--font-titulo);
+  font-size: clamp(1.75rem, 4vw, 3rem);
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+  text-shadow: 0 2px 12px rgb(0 0 0 / 0.8);
+}
+
+.carousel-caption-custom p {
+  max-width: 42rem;
+  margin: 0.5rem 0 0;
+  color: #f4f4f5;
+  font-size: clamp(0.875rem, 1.6vw, 1.125rem);
+  line-height: 1.5;
+  text-shadow: 0 1px 8px rgb(0 0 0 / 0.9);
+}
+
+.carousel-caption-custom span {
+  display: inline-block;
+  margin-top: 0.75rem;
+  color: var(--color-acento-claro);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.carousel-control {
+  position: absolute;
+  z-index: 2;
   top: 50%;
   display: grid;
   width: 2.75rem;
@@ -135,4 +182,19 @@ h1 {
 
 .carousel-control.next {
   right: 1rem;
+}
+
+@media (max-width: 640px) {
+  .carousel-caption-custom {
+    padding: 3rem 3.75rem 0.75rem;
+  }
+
+  .carousel-caption-custom p {
+    margin-top: 0.25rem;
+    line-height: 1.35;
+  }
+
+  .carousel-caption-custom span {
+    margin-top: 0.4rem;
+  }
 }
