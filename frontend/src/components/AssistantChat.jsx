@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { MdChat, MdClose, MdSend } from "react-icons/md";
+import { MdChat, MdClose, MdDeleteOutline, MdSend } from "react-icons/md";
 import { useAuth } from "../context/auth";
 import { apiRequest } from "../services/api";
 
@@ -26,12 +26,24 @@ const AssistantChatPanel = ({ usuario }) => {
   const [enviando, setEnviando] = useState(false);
   const finalMensajesRef = useRef(null);
   const requestControllerRef = useRef(null);
+  const conversacionVersionRef = useRef(0);
 
   useEffect(() => {
     finalMensajesRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [mensajes, enviando]);
 
   useEffect(() => () => requestControllerRef.current?.abort(), []);
+
+  const reiniciarConversacion = () => {
+    conversacionVersionRef.current += 1;
+    requestControllerRef.current?.abort();
+    requestControllerRef.current = null;
+    setMensaje("");
+    setMensajes([]);
+    setHistorial([]);
+    setError("");
+    setEnviando(false);
+  };
 
   const enviarMensaje = async (event) => {
     event.preventDefault();
@@ -42,6 +54,7 @@ const AssistantChatPanel = ({ usuario }) => {
     setError("");
     setMensajes((actuales) => [...actuales, { role: "user", content: contenido }]);
     setEnviando(true);
+    const versionConversacion = conversacionVersionRef.current;
     const controller = new AbortController();
     requestControllerRef.current = controller;
 
@@ -56,13 +69,22 @@ const AssistantChatPanel = ({ usuario }) => {
         signal: controller.signal,
         body: JSON.stringify({ messages: conversacion }),
       });
+      if (versionConversacion !== conversacionVersionRef.current) return;
       const respuestaAsistente = { role: "assistant", content: respuesta.reply };
       setHistorial((actual) => [...actual, { role: "user", content: contenido }, respuestaAsistente].slice(-18));
       setMensajes((actuales) => [...actuales, respuestaAsistente]);
     } catch (requestError) {
-      if (requestError.name !== "AbortError") setError(requestError.message);
+      if (
+        versionConversacion === conversacionVersionRef.current &&
+        requestError.name !== "AbortError"
+      ) {
+        setError(requestError.message);
+      }
     } finally {
-      setEnviando(false);
+      if (versionConversacion === conversacionVersionRef.current) {
+        requestControllerRef.current = null;
+        setEnviando(false);
+      }
     }
   };
 
@@ -78,14 +100,26 @@ const AssistantChatPanel = ({ usuario }) => {
               <h2 className="font-semibold text-white">Asistente CrownWear</h2>
               <p className="text-xs text-slate-400">En línea para ayudarte</p>
             </div>
-            <button
-              type="button"
-              onClick={() => setAbierto(false)}
-              aria-label="Cerrar chat"
-              className="rounded-lg p-2 text-slate-400 transition hover:bg-white/5 hover:text-white focus-visible:outline-2 focus-visible:outline-acento"
-            >
-              <MdClose aria-hidden="true" className="text-xl" />
-            </button>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={reiniciarConversacion}
+                disabled={!mensajes.length && !historial.length && !mensaje && !error && !enviando}
+                aria-label="Reiniciar conversación"
+                title="Reiniciar conversación"
+                className="rounded-lg p-2 text-slate-400 transition hover:bg-white/5 hover:text-red-300 focus-visible:outline-2 focus-visible:outline-acento disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <MdDeleteOutline aria-hidden="true" className="text-xl" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setAbierto(false)}
+                aria-label="Cerrar chat"
+                className="rounded-lg p-2 text-slate-400 transition hover:bg-white/5 hover:text-white focus-visible:outline-2 focus-visible:outline-acento"
+              >
+                <MdClose aria-hidden="true" className="text-xl" />
+              </button>
+            </div>
           </header>
 
           <div
