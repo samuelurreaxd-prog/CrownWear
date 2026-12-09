@@ -8,7 +8,6 @@ import { useCart } from "../context/useCart";
 const enlacesPublicos = [
   { to: "/", texto: "Inicio" },
   { to: "/nosotros", texto: "Nuestra marca" },
-  { to: "/servicios", texto: "Servicios" },
   { to: "/contacto", texto: "Contacto" },
 ];
 
@@ -32,7 +31,10 @@ const Header = () => {
   const enlaces = [
     ...enlacesPublicos,
     ...(usuario
-      ? [{ to: "/mercado", texto: "Mercado" }]
+      ? [
+          { to: "/mercado", texto: "Mercado" },
+          { to: "/servicios", texto: "Servicios" },
+        ]
       : []),
   ];
 

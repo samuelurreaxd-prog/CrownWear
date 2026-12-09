@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { FaFacebook, FaInstagram, FaTiktok, FaYoutube } from "react-icons/fa";
 import { MdEmail, MdPhone, MdLocationOn } from "react-icons/md";
 import Logo from "./Logo";
+import { useAuth } from "../context/auth";
 
 // Redes sociales: cambia los enlaces por los de tu tienda
 const redes = [
@@ -12,6 +13,8 @@ const redes = [
 ];
 
 const Footer = () => {
+  const { usuario } = useAuth();
+
   return (
     <footer className="mt-16 border-t-2 border-t-acento bg-tarjeta text-slate-300">
       {/* Columnas adaptables: una en móvil, dos en pantallas medianas y cuatro en escritorio */}
@@ -44,7 +47,9 @@ const Footer = () => {
           <ul className="space-y-2 text-sm">
             <li><Link to="/" className="hover:text-acento">Inicio</Link></li>
             <li><Link to="/nosotros" className="hover:text-acento">Nuestra marca</Link></li>
-            <li><Link to="/servicios" className="hover:text-acento">Servicios</Link></li>
+            {usuario && (
+              <li><Link to="/servicios" className="hover:text-acento">Servicios</Link></li>
+            )}
             <li><Link to="/contacto" className="hover:text-acento">Contacto</Link></li>
             <li><Link to="/login" className="hover:text-acento">Iniciar sesión</Link></li>
             <li><Link to="/registro" className="hover:text-acento">Crear una cuenta</Link></li>

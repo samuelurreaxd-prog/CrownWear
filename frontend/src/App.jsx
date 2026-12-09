@@ -48,11 +48,13 @@ const App = () => {
             <Route path="/" element={<Index />} />
             <Route path="/nosotros" element={<Nosotros />} />
             <Route path="/contacto" element={<Contacto />} />
-            <Route path="/servicios" element={<Servicios />} />
-            <Route path="/servicios/:servicioId" element={<DetalleServicio />} />
             <Route path="/login" element={<Login />} />
             <Route path="/registro" element={<Registro />} />
             <Route path="/recuperar" element={<Recuperar />} />
+            <Route element={<ProtectedRoute roles={["Cliente", "Empleado", "Administrador"]} />}>
+              <Route path="/servicios" element={<Servicios />} />
+              <Route path="/servicios/:servicioId" element={<DetalleServicio />} />
+            </Route>
             <Route element={<ProtectedRoute roles={["Cliente", "Empleado", "Administrador"]} />}>
               <Route path="/perfil" element={<Perfil />} />
             </Route>
