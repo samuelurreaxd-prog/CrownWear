@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { useAuth } from "../../context/auth";
 import { apiRequest } from "../../services/api";
 import DashboardAlert from "../../components/dashboard/DashboardAlert";
+import BuscadorDashboard from "../../components/dashboard/BuscadorDashboard";
+import { coincideTextoBusqueda } from "../../utils/busqueda";
 
 const estadosGestionables = ["Pendiente", "En gestión", "Cerrada"];
 
@@ -13,6 +15,20 @@ const SolicitudesServicios = () => {
   const [procesandoId, setProcesandoId] = useState(null);
   const [error, setError] = useState("");
   const [confirmacion, setConfirmacion] = useState("");
+  const [busqueda, setBusqueda] = useState("");
+  const solicitudesFiltradas = solicitudes.filter((solicitud) =>
+    coincideTextoBusqueda(busqueda, [
+      solicitud.id,
+      solicitud.servicio,
+      solicitud.nombre_cliente,
+      solicitud.correo,
+      solicitud.telefono,
+      solicitud.mensaje,
+      solicitud.estado,
+      solicitud.respuesta,
+      solicitud.fecha,
+    ]),
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -91,6 +107,17 @@ const SolicitudesServicios = () => {
       <p className="mb-5 text-slate-400">
         Lee los mensajes de los clientes, gestiona su estado y responde por correo.
       </p>
+      <div className="mb-5 rounded-xl border border-slate-600 bg-tarjeta p-4">
+        <BuscadorDashboard
+          valor={busqueda}
+          onChange={setBusqueda}
+          etiqueta="Buscar solicitudes"
+          placeholder="Cliente, correo, servicio, estado o mensaje"
+        />
+        <p aria-live="polite" className="mt-2 text-sm text-slate-300">
+          Mostrando {solicitudesFiltradas.length} de {solicitudes.length} solicitudes
+        </p>
+      </div>
       {error && <DashboardAlert mensaje={error} className="mb-4" />}
       {confirmacion && (
         <DashboardAlert
@@ -105,9 +132,14 @@ const SolicitudesServicios = () => {
       {!cargando && solicitudes.length === 0 && !error && (
         <p className="text-slate-400">No hay solicitudes registradas.</p>
       )}
+      {!cargando && solicitudes.length > 0 && solicitudesFiltradas.length === 0 && (
+        <p className="text-slate-400">
+          No hay solicitudes que coincidan con la búsqueda.
+        </p>
+      )}
 
       <div className="space-y-5">
-        {solicitudes.map((solicitud) => (
+        {solicitudesFiltradas.map((solicitud) => (
           <article
             key={solicitud.id}
             className="rounded-xl border border-borde bg-tarjeta p-5"

@@ -108,8 +108,11 @@ class Pedido(Base):
     subtotal: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     envio: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     total: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    cliente: Mapped["Cliente"] = relationship()
     items: Mapped[list["PedidoItem"]] = relationship(cascade="all, delete-orphan")
-    pagos: Mapped[list["Pago"]] = relationship(cascade="all, delete-orphan")
+    pagos: Mapped[list["Pago"]] = relationship(
+        back_populates="pedido", cascade="all, delete-orphan"
+    )
 
 
 class PedidoItem(Base):
@@ -136,6 +139,7 @@ class Pago(Base):
     metodo: Mapped[str] = mapped_column(String(40))
     estado: Mapped[str] = mapped_column(String(20))
     fecha: Mapped[date] = mapped_column(Date, default=date.today)
+    pedido: Mapped[Pedido] = relationship(back_populates="pagos")
     transacciones: Mapped[list["Transaccion"]] = relationship(
         back_populates="pago", cascade="all, delete-orphan"
     )
@@ -154,6 +158,10 @@ class Transaccion(Base):
     detalle: Mapped[str] = mapped_column(Text)
     fecha: Mapped[date] = mapped_column(Date, default=date.today)
     pago: Mapped[Pago] = relationship(back_populates="transacciones")
+
+    @property
+    def cliente(self) -> Cliente:
+        return self.pago.pedido.cliente
 
 
 class Mensaje(Base):

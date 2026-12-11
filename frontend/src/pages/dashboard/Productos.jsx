@@ -4,8 +4,9 @@ import { apiRequest } from "../../services/api";
 import ConfirmacionEliminacion from "../../components/dashboard/ConfirmacionEliminacion";
 import DashboardAlert from "../../components/dashboard/DashboardAlert";
 import ProductoFormModal from "../../components/dashboard/ProductoFormModal";
+import BuscadorDashboard from "../../components/dashboard/BuscadorDashboard";
 import useFormValidation from "../../hooks/useFormValidation";
-import { normalizarTextoBusqueda } from "../../utils/busqueda";
+import { coincideTextoBusqueda } from "../../utils/busqueda";
 
 const formularioVacio = {
   nombre: "",
@@ -34,20 +35,17 @@ const Productos = () => {
   const { erroresCampos, validarFormulario, actualizarErrorCampo, limpiarErrores } =
     useFormValidation();
   const puedeGestionarProductos = ["Administrador", "Empleado"].includes(usuario.rol);
-  const terminoBusqueda = normalizarTextoBusqueda(busqueda);
   const productosFiltrados = productos.filter((producto) => {
     const coincideCategoria =
       categoriaFiltro === "Todas" || producto.categoria === categoriaFiltro;
-    const coincideBusqueda = [
+    const coincideBusqueda = coincideTextoBusqueda(busqueda, [
       producto.id,
       producto.nombre,
       producto.categoria,
       producto.marca,
       producto.descripcion,
       producto.estado,
-    ].some((campo) =>
-      normalizarTextoBusqueda(campo).includes(terminoBusqueda),
-    );
+    ]);
     return coincideCategoria && coincideBusqueda;
   });
 
@@ -195,17 +193,12 @@ const Productos = () => {
         )}
       </div>
       <div className="mb-5 grid gap-4 rounded-xl border border-slate-600 bg-tarjeta p-4 sm:grid-cols-[minmax(0,1fr)_13rem]">
-        <label className="block text-sm font-semibold text-slate-200">
-          Buscar productos
-          <input
-            type="search"
-            value={busqueda}
-            onChange={(event) => setBusqueda(event.target.value)}
-            placeholder="Nombre, categoría, marca o descripción"
-            aria-label="Buscar productos"
-            className="mt-2 block w-full rounded-lg border-2 border-slate-500 bg-fondo px-4 py-3 text-base text-white placeholder:text-slate-300 focus:border-acento focus:outline-none focus:ring-2 focus:ring-acento/30"
-          />
-        </label>
+        <BuscadorDashboard
+          valor={busqueda}
+          onChange={setBusqueda}
+          etiqueta="Buscar productos"
+          placeholder="Nombre, categoría, marca o descripción"
+        />
         <label className="block text-sm font-semibold text-slate-200">
           Filtrar por categoría
           <select

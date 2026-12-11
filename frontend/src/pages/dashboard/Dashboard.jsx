@@ -1,7 +1,11 @@
+import { useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 import { useAuth } from "../../context/auth";
+import BuscadorDashboard from "../../components/dashboard/BuscadorDashboard";
+import { coincideTextoBusqueda } from "../../utils/busqueda";
 
 const Dashboard = () => {
+  const [busqueda, setBusqueda] = useState("");
   const { usuario } = useAuth();
   const { permisos, cargandoPermisos, errorPermisos } = useOutletContext();
   const tienePermiso = (permiso) =>
@@ -63,10 +67,24 @@ const Dashboard = () => {
         ]
       : []),
   ];
+  const seccionesFiltradas = secciones.filter((seccion) =>
+    coincideTextoBusqueda(busqueda, [seccion.titulo, seccion.descripcion]),
+  );
 
   return (
     <section>
       <h2 className="mb-5 text-3xl text-white">Panel de control</h2>
+      <div className="mb-5 rounded-xl border border-slate-600 bg-tarjeta p-4">
+        <BuscadorDashboard
+          valor={busqueda}
+          onChange={setBusqueda}
+          etiqueta="Buscar módulos"
+          placeholder="Nombre o descripción del módulo"
+        />
+        <p aria-live="polite" className="mt-2 text-sm text-slate-300">
+          Mostrando {seccionesFiltradas.length} de {secciones.length} módulos
+        </p>
+      </div>
       {cargandoPermisos && (
         <p className="mb-4 text-slate-300">Cargando accesos...</p>
       )}
@@ -74,7 +92,7 @@ const Dashboard = () => {
         <p role="alert" className="mb-4 text-red-400">{errorPermisos}</p>
       )}
       <div className="grid gap-4 md:grid-cols-2">
-        {secciones.map((seccion) => (
+        {seccionesFiltradas.map((seccion) => (
           <Link
             key={seccion.to}
             to={seccion.to}
@@ -92,6 +110,9 @@ const Dashboard = () => {
         <p className="text-slate-400">
           Aún no tienes módulos asignados. Solicita permisos al administrador.
         </p>
+      )}
+      {!cargandoPermisos && !errorPermisos && secciones.length > 0 && seccionesFiltradas.length === 0 && (
+        <p className="text-slate-400">No hay módulos que coincidan con la búsqueda.</p>
       )}
     </section>
   );

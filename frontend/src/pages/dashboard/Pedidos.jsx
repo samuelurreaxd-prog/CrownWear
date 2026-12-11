@@ -3,6 +3,8 @@ import { useAuth } from "../../context/auth";
 import { apiRequest } from "../../services/api";
 import ConfirmacionEliminacion from "../../components/dashboard/ConfirmacionEliminacion";
 import DashboardAlert from "../../components/dashboard/DashboardAlert";
+import BuscadorDashboard from "../../components/dashboard/BuscadorDashboard";
+import { coincideTextoBusqueda } from "../../utils/busqueda";
 
 const estados = ["Realizado", "En proceso", "Entrega"];
 
@@ -13,7 +15,24 @@ const Pedidos = () => {
   const [error, setError] = useState("");
   const [mensaje, setMensaje] = useState("");
   const [pedidoPorEliminar, setPedidoPorEliminar] = useState(null);
+  const [busqueda, setBusqueda] = useState("");
   const esAdministrador = usuario.rol === "Administrador";
+  const pedidosFiltrados = pedidos.filter((pedido) =>
+    coincideTextoBusqueda(busqueda, [
+      pedido.id,
+      pedido.cliente_id,
+      pedido.cliente?.nombre,
+      pedido.cliente?.apellido,
+      pedido.cliente?.correo,
+      pedido.fecha,
+      pedido.estado,
+      pedido.telefono,
+      pedido.direccion,
+      pedido.ciudad,
+      pedido.departamento,
+      pedido.items.map((item) => item.nombre).join(" "),
+    ]),
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -65,6 +84,17 @@ const Pedidos = () => {
   return (
     <section>
       <h2 className="mb-5 text-3xl text-white">Pedidos</h2>
+      <div className="mb-5 rounded-xl border border-slate-600 bg-tarjeta p-4">
+        <BuscadorDashboard
+          valor={busqueda}
+          onChange={setBusqueda}
+          etiqueta="Buscar pedidos"
+          placeholder="ID, cliente, correo, estado o producto"
+        />
+        <p aria-live="polite" className="mt-2 text-sm text-slate-300">
+          Mostrando {pedidosFiltrados.length} de {pedidos.length} pedidos
+        </p>
+      </div>
       {error && <DashboardAlert mensaje={error} className="mb-4" />}
       {mensaje && (
         <DashboardAlert tipo="success" mensaje={mensaje} className="mb-4" />
@@ -79,9 +109,12 @@ const Pedidos = () => {
       {!cargando && pedidos.length === 0 && !error && (
         <p className="text-slate-400">No hay pedidos registrados.</p>
       )}
+      {!cargando && pedidos.length > 0 && pedidosFiltrados.length === 0 && (
+        <p className="text-slate-400">No hay pedidos que coincidan con la búsqueda.</p>
+      )}
 
       <div className="space-y-4">
-        {pedidos.map((pedido) => (
+        {pedidosFiltrados.map((pedido) => (
           <article
             key={pedido.id}
             className="rounded-xl border border-borde bg-tarjeta p-5"
@@ -90,7 +123,10 @@ const Pedidos = () => {
               <div>
                 <h3 className="text-xl font-bold text-white">Pedido #{pedido.id}</h3>
                 <p className="text-sm text-slate-400">
-                  Cliente #{pedido.cliente_id} · {pedido.fecha}
+                  {pedido.cliente
+                    ? `${pedido.cliente.nombre} ${pedido.cliente.apellido} · ${pedido.cliente.correo}`
+                    : `Cliente #${pedido.cliente_id}`}{" "}
+                  · Pedido #{pedido.id} · {pedido.fecha}
                 </p>
               </div>
               <label className="text-sm text-slate-300">

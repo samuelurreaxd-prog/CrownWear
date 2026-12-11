@@ -4,7 +4,8 @@ import { apiRequest } from "../../services/api";
 import ConfirmacionEliminacion from "../../components/dashboard/ConfirmacionEliminacion";
 import DashboardAlert from "../../components/dashboard/DashboardAlert";
 import Modal from "../../components/dashboard/Modal";
-import { normalizarTextoBusqueda } from "../../utils/busqueda";
+import BuscadorDashboard from "../../components/dashboard/BuscadorDashboard";
+import { coincideTextoBusqueda } from "../../utils/busqueda";
 
 const formularioVacio = {
   nombre: "",
@@ -25,17 +26,14 @@ const Servicios = () => {
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
   const [mensaje, setMensaje] = useState("");
-  const terminoBusqueda = normalizarTextoBusqueda(busqueda);
   const serviciosFiltrados = servicios.filter((servicio) =>
-    [
+    coincideTextoBusqueda(busqueda, [
       servicio.id,
       servicio.nombre,
       servicio.resumen,
       servicio.descripcion,
       servicio.estado,
-    ].some((campo) =>
-      normalizarTextoBusqueda(campo).includes(terminoBusqueda),
-    ),
+    ]),
   );
 
   useEffect(() => {
@@ -157,17 +155,12 @@ const Servicios = () => {
         Administra las ofertas visibles en la página de servicios.
       </p>
       <div className="mb-5 grid gap-3 rounded-xl border border-slate-600 bg-tarjeta p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
-        <label className="block text-sm font-semibold text-slate-200">
-          Buscar servicios
-          <input
-            type="search"
-            value={busqueda}
-            onChange={(event) => setBusqueda(event.target.value)}
-            placeholder="Nombre, resumen o descripción"
-            aria-label="Buscar servicios"
-            className="mt-2 block w-full rounded-lg border-2 border-slate-500 bg-fondo px-4 py-3 text-base text-white placeholder:text-slate-300 focus:border-acento focus:outline-none focus:ring-2 focus:ring-acento/30"
-          />
-        </label>
+        <BuscadorDashboard
+          valor={busqueda}
+          onChange={setBusqueda}
+          etiqueta="Buscar servicios"
+          placeholder="Nombre, resumen o descripción"
+        />
         <span
           aria-live="polite"
           className="text-sm text-slate-300 sm:pb-3"

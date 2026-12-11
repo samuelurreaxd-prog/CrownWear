@@ -2,12 +2,32 @@ import { useEffect, useState } from "react";
 import { useAuth } from "../../context/auth";
 import { apiRequest } from "../../services/api";
 import DashboardAlert from "../../components/dashboard/DashboardAlert";
+import BuscadorDashboard from "../../components/dashboard/BuscadorDashboard";
+import { coincideTextoBusqueda } from "../../utils/busqueda";
 
 const Transacciones = () => {
   const { usuario } = useAuth();
   const [transacciones, setTransacciones] = useState([]);
+  const [busqueda, setBusqueda] = useState("");
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
+  const transaccionesFiltradas = transacciones.filter((transaccion) =>
+    coincideTextoBusqueda(busqueda, [
+      transaccion.id,
+      transaccion.pago_id,
+      transaccion.referencia,
+      transaccion.proveedor,
+      transaccion.estado,
+      transaccion.detalle,
+      transaccion.fecha,
+      transaccion.pago.pedido_id,
+      transaccion.pago.metodo,
+      transaccion.pago.monto,
+      transaccion.cliente.nombre,
+      transaccion.cliente.apellido,
+      transaccion.cliente.correo,
+    ]),
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -29,13 +49,29 @@ const Transacciones = () => {
       <p className="mb-5 text-slate-400">
         Historial de pagos de prueba. Ninguna transacción representa un cobro real.
       </p>
+      <div className="mb-5 rounded-xl border border-slate-600 bg-tarjeta p-4">
+        <BuscadorDashboard
+          valor={busqueda}
+          onChange={setBusqueda}
+          etiqueta="Buscar transacciones"
+          placeholder="Cliente, correo, referencia, pedido o estado"
+        />
+        <p aria-live="polite" className="mt-2 text-sm text-slate-300">
+          Mostrando {transaccionesFiltradas.length} de {transacciones.length} transacciones
+        </p>
+      </div>
       {error && <DashboardAlert mensaje={error} className="mb-4" />}
       {cargando && <p className="text-slate-300">Cargando transacciones...</p>}
       {!cargando && transacciones.length === 0 && !error && (
         <p className="text-slate-400">Todavía no hay transacciones registradas.</p>
       )}
+      {!cargando && transacciones.length > 0 && transaccionesFiltradas.length === 0 && (
+        <p className="text-slate-400">
+          No hay transacciones que coincidan con la búsqueda.
+        </p>
+      )}
       <div className="space-y-4">
-        {transacciones.map((transaccion) => (
+        {transaccionesFiltradas.map((transaccion) => (
           <article
             key={transaccion.id}
             className="rounded-xl border border-borde bg-tarjeta p-5"
@@ -51,6 +87,11 @@ const Transacciones = () => {
                 <p className="mt-1 text-sm text-slate-400">
                   Pedido #{transaccion.pago.pedido_id} ·{" "}
                   {transaccion.pago.metodo} · {transaccion.proveedor}
+                </p>
+                <p className="mt-1 text-sm text-slate-300">
+                  Cliente: {transaccion.cliente.nombre} {transaccion.cliente.apellido}
+                  {" · "}
+                  {transaccion.cliente.correo}
                 </p>
               </div>
               <span className="self-start rounded-full border border-green-500/30 bg-green-500/10 px-3 py-1 text-sm font-semibold text-green-300">

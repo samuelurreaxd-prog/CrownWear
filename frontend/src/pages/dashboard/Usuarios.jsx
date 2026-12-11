@@ -6,8 +6,10 @@ import DashboardAlert from "../../components/dashboard/DashboardAlert";
 import UsuarioDetalleModal from "../../components/dashboard/UsuarioDetalleModal";
 import UsuarioFormModal from "../../components/dashboard/UsuarioFormModal";
 import PermisosEmpleadoModal from "../../components/dashboard/PermisosEmpleadoModal";
+import BuscadorDashboard from "../../components/dashboard/BuscadorDashboard";
 import useFormValidation from "../../hooks/useFormValidation";
 import { obtenerReglasContrasena } from "../../utils/passwordRules";
+import { coincideTextoBusqueda } from "../../utils/busqueda";
 
 const formularioVacio = {
   nombre: "",
@@ -43,6 +45,19 @@ const Usuarios = () => {
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
   const [mensaje, setMensaje] = useState("");
+  const [busqueda, setBusqueda] = useState("");
+  const usuariosFiltrados = usuarios.filter((persona) =>
+    coincideTextoBusqueda(busqueda, [
+      persona.id,
+      persona.nombre,
+      persona.apellido,
+      persona.correo,
+      persona.rol,
+      persona.estado,
+      persona.tipo_documento,
+      persona.numero_documento,
+    ]),
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -292,6 +307,17 @@ const Usuarios = () => {
           + Crear cuenta de personal
         </button>
       </div>
+      <div className="mb-5 rounded-xl border border-slate-600 bg-tarjeta p-4">
+        <BuscadorDashboard
+          valor={busqueda}
+          onChange={setBusqueda}
+          etiqueta="Buscar usuarios"
+          placeholder="Nombre, correo, documento, rol o estado"
+        />
+        <p aria-live="polite" className="mt-2 text-sm text-slate-300">
+          Mostrando {usuariosFiltrados.length} de {usuarios.length} usuarios
+        </p>
+      </div>
       {!modalAbierto && error && (
         <DashboardAlert mensaje={error} className="mb-4" />
       )}
@@ -340,8 +366,14 @@ const Usuarios = () => {
       />
 
       {cargando && <p className="text-slate-300">Cargando usuarios...</p>}
+      {!cargando && usuarios.length > 0 && usuariosFiltrados.length === 0 && (
+        <p className="mb-5 text-slate-400">
+          No hay usuarios que coincidan con la búsqueda.
+        </p>
+      )}
       {["Cliente", "Empleado", "Administrador"].map((rol) => {
-        const personas = usuarios.filter((persona) => persona.rol === rol);
+        const personas = usuariosFiltrados.filter((persona) => persona.rol === rol);
+        if (busqueda.trim() && personas.length === 0) return null;
         const titulos = {
           Cliente: "Clientes",
           Empleado: "Empleados",

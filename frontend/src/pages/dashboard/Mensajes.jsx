@@ -3,6 +3,8 @@ import { useAuth } from "../../context/auth";
 import { apiRequest } from "../../services/api";
 import ConfirmacionEliminacion from "../../components/dashboard/ConfirmacionEliminacion";
 import DashboardAlert from "../../components/dashboard/DashboardAlert";
+import BuscadorDashboard from "../../components/dashboard/BuscadorDashboard";
+import { coincideTextoBusqueda } from "../../utils/busqueda";
 
 const Mensajes = () => {
   const { usuario } = useAuth();
@@ -11,6 +13,18 @@ const Mensajes = () => {
   const [error, setError] = useState("");
   const [mensajeEstado, setMensajeEstado] = useState("");
   const [mensajePorEliminar, setMensajePorEliminar] = useState(null);
+  const [busqueda, setBusqueda] = useState("");
+  const mensajesFiltrados = mensajes.filter((mensaje) =>
+    coincideTextoBusqueda(busqueda, [
+      mensaje.id,
+      mensaje.nombre,
+      mensaje.correo,
+      mensaje.telefono,
+      mensaje.asunto,
+      mensaje.mensaje,
+      mensaje.fecha,
+    ]),
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -46,6 +60,17 @@ const Mensajes = () => {
   return (
     <section>
       <h2 className="mb-5 text-3xl text-white">Mensajes de contacto</h2>
+      <div className="mb-5 rounded-xl border border-slate-600 bg-tarjeta p-4">
+        <BuscadorDashboard
+          valor={busqueda}
+          onChange={setBusqueda}
+          etiqueta="Buscar mensajes"
+          placeholder="Nombre, correo, asunto o contenido"
+        />
+        <p aria-live="polite" className="mt-2 text-sm text-slate-300">
+          Mostrando {mensajesFiltrados.length} de {mensajes.length} mensajes
+        </p>
+      </div>
       {error && <DashboardAlert mensaje={error} className="mb-4" />}
       {mensajeEstado && (
         <DashboardAlert
@@ -64,8 +89,11 @@ const Mensajes = () => {
       {!cargando && mensajes.length === 0 && !error && (
         <p className="text-slate-400">No hay mensajes registrados.</p>
       )}
+      {!cargando && mensajes.length > 0 && mensajesFiltrados.length === 0 && (
+        <p className="text-slate-400">No hay mensajes que coincidan con la búsqueda.</p>
+      )}
       <div className="space-y-4">
-        {mensajes.map((mensaje) => (
+        {mensajesFiltrados.map((mensaje) => (
           <article
             key={mensaje.id}
             className="rounded-xl border border-borde bg-tarjeta p-5"

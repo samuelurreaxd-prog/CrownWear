@@ -861,7 +861,10 @@ def crear_pedido(data: PedidoIn, db: Session = Depends(get_db),
 @app.get("/pedidos", response_model=list[PedidoOut])
 def ver_pedidos(cliente_id: int | None = None, db: Session = Depends(get_db),
     usuario: Persona = Depends(usuario_actual)):
-    consulta = select(Pedido)
+    consulta = select(Pedido).options(
+        selectinload(Pedido.cliente),
+        selectinload(Pedido.items),
+    )
     if usuario.rol == "Cliente":
         consulta = consulta.where(Pedido.cliente_id == usuario.id)
     else:
@@ -1004,6 +1007,8 @@ def ver_transacciones(
 ):
     consulta = select(Transaccion).options(
         selectinload(Transaccion.pago)
+        .selectinload(Pago.pedido)
+        .selectinload(Pedido.cliente)
     )
     if usuario.rol == "Cliente":
         consulta = consulta.join(Pago).join(Pedido).where(
@@ -1030,7 +1035,11 @@ def ver_transaccion_pedido(
         select(Transaccion)
         .join(Pago, Pago.id == Transaccion.pago_id)
         .where(Pago.pedido_id == pedido_id)
-        .options(selectinload(Transaccion.pago))
+        .options(
+            selectinload(Transaccion.pago)
+            .selectinload(Pago.pedido)
+            .selectinload(Pedido.cliente)
+        )
         .order_by(Transaccion.id.desc())
     )
     if transaccion is None:
@@ -1047,7 +1056,11 @@ def ver_transaccion(
     transaccion = db.scalar(
         select(Transaccion)
         .where(Transaccion.id == transaccion_id)
-        .options(selectinload(Transaccion.pago))
+        .options(
+            selectinload(Transaccion.pago)
+            .selectinload(Pago.pedido)
+            .selectinload(Pedido.cliente)
+        )
     )
     if transaccion is None:
         raise HTTPException(status_code=404, detail="Transacción no encontrada")

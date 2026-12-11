@@ -295,9 +295,18 @@ class ItemOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class ClienteResumenOut(BaseModel):
+    id: int
+    nombre: str
+    apellido: str
+    correo: str
+    model_config = ConfigDict(from_attributes=True)
+
+
 class PedidoOut(BaseModel):
     id: int
     cliente_id: int | None = None
+    cliente: ClienteResumenOut | None = None
     fecha: date
     estado: str
     telefono: str
@@ -335,6 +344,7 @@ class TransaccionOut(BaseModel):
     detalle: str
     fecha: date
     pago: PagoOut
+    cliente: ClienteResumenOut
     model_config = ConfigDict(from_attributes=True)
 
 

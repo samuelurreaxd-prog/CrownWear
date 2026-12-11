@@ -11,7 +11,13 @@ from sqlalchemy.pool import StaticPool
 from database import Base
 from main import crear_pedido, enviar_mensaje, iniciar_transaccion_simulada
 from usuarios.models.models import Cliente, Mensaje, Pago, Pedido, Producto, Transaccion
-from usuarios.schemas.schemas import MensajeIn, PedidoIn, TransaccionIn
+from usuarios.schemas.schemas import (
+    MensajeIn,
+    PedidoIn,
+    PedidoOut,
+    TransaccionIn,
+    TransaccionOut,
+)
 
 
 class PedidosTests(unittest.TestCase):
@@ -66,6 +72,9 @@ class PedidosTests(unittest.TestCase):
         self.assertEqual(pedido.subtotal, 100000)
         self.assertEqual(pedido.total, 100000)
         self.assertEqual(self.db.get(Producto, self.producto.id).stock, 4)
+        salida = PedidoOut.model_validate(pedido)
+        self.assertEqual(salida.cliente.nombre, "Ana")
+        self.assertEqual(salida.cliente.correo, "ana@example.com")
 
     def test_pago_simulado_aprueba_transaccion_y_descuenta_stock(self):
         pedido = crear_pedido(
@@ -92,6 +101,10 @@ class PedidosTests(unittest.TestCase):
         self.assertEqual(transaccion.pago.metodo, "Efecty")
         self.assertEqual(transaccion.pago.estado, "Aprobado")
         self.assertEqual(transaccion.pago.monto, pedido.total)
+        salida = TransaccionOut.model_validate(transaccion)
+        self.assertEqual(salida.cliente.id, self.cliente.id)
+        self.assertEqual(salida.cliente.nombre, "Ana")
+        self.assertEqual(salida.cliente.correo, "ana@example.com")
         transaccion_repetida = iniciar_transaccion_simulada(
             TransaccionIn(pedido_id=pedido.id, metodo="Efecty"),
             self.db,
