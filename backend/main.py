@@ -144,7 +144,7 @@ async def lifespan(app: FastAPI):
             correo = correo.lower()
             existente = buscar_por_correo(db, correo)
             if existente is not None and existente.rol != rol:
-                print(f"[TechCore] Aviso: {correo} ya existe como {existente.rol}; no se creó como {rol}")
+                print(f"[CrownWear] Aviso: {correo} ya existe como {existente.rol}; no se creó como {rol}")
                 continue
             if existente is None:
                 db.add(MODELOS[rol](nombre=nombre, apellido=apellido, correo=correo,
@@ -153,22 +153,26 @@ async def lifespan(app: FastAPI):
                 existente.estado = "Activo"
                 if not verificar_password(password, existente.password_hash):
                     existente.password_hash = crear_hash(password)
-            print(f"[TechCore] Cuenta lista -> {rol}: {correo}")
+            print(f"[CrownWear] Cuenta lista -> {rol}: {correo}")
         db.commit()
     yield
 
 
-app = FastAPI(title="API TechCore", lifespan=lifespan)
+app = FastAPI(title="API CrownWear", lifespan=lifespan)
 
-origenes_frontend = [
-    origen.strip()
-    for origen in os.getenv("FRONTEND_ORIGINS", "").split(",")
-    if origen.strip()
-]
+origenes_frontend = {
+    "https://crownwear2.onrender.com",
+    *(
+        origen.strip()
+        for variable in ("FRONTEND_ORIGINS", "CORS_ORIGINS")
+        for origen in os.getenv(variable, "").split(",")
+        if origen.strip()
+    ),
+}
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=origenes_frontend,
+    allow_origins=sorted(origenes_frontend),
     allow_origin_regex=r"http://(localhost|127\.0\.0\.1)(:\d+)?",
     allow_methods=["*"],
     allow_headers=["*"],
