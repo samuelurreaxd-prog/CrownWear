@@ -4,6 +4,11 @@ import { useAuth } from "../context/auth";
 import { useCart } from "../context/useCart";
 import { resolverImagenProducto } from "../data/imagenesProducto";
 import { apiRequest } from "../services/api";
+import {
+  contarUnidadesEnCarrito,
+  MAX_PRODUCTOS_POR_PEDIDO,
+} from "../utils/limitesCompra";
+import AvisoLimiteCompra from "../components/AvisoLimiteCompra";
 
 const DetalleProducto = () => {
   const { productoId } = useParams();
@@ -16,6 +21,7 @@ const DetalleProducto = () => {
   });
   const [productoConImagenFallida, setProductoConImagenFallida] = useState("");
   const [productoAgregado, setProductoAgregado] = useState("");
+  const [mostrarAvisoLimite, setMostrarAvisoLimite] = useState(false);
   const esCliente = usuario?.rol === "Cliente";
 
   useEffect(() => {
@@ -51,11 +57,17 @@ const DetalleProducto = () => {
   const error = cargando ? "" : resultado.error;
   const imagenFallida = productoConImagenFallida === productoId;
   const agregado = productoAgregado === productoId;
+  const cantidadTotalCarrito = contarUnidadesEnCarrito(carrito);
   const cantidadEnCarrito =
     carrito.find((item) => item.producto_id === producto?.id)?.cantidad ?? 0;
 
   const agregarAlCarrito = () => {
     if (!producto || !esCliente) return;
+    if (cantidadTotalCarrito >= MAX_PRODUCTOS_POR_PEDIDO) {
+      setProductoAgregado("");
+      setMostrarAvisoLimite(true);
+      return;
+    }
     if (cantidadEnCarrito >= producto.stock) {
       setProductoAgregado("");
       return;
@@ -81,6 +93,10 @@ const DetalleProducto = () => {
       >
         ← Volver al mercado
       </Link>
+      <AvisoLimiteCompra
+        open={mostrarAvisoLimite}
+        onClose={() => setMostrarAvisoLimite(false)}
+      />
 
       {cargando && (
         <p className="py-16 text-center text-slate-300">Cargando producto...</p>
@@ -153,7 +169,11 @@ const DetalleProducto = () => {
                 <button
                   type="button"
                   disabled={
-                    producto.stock < 1 || cantidadEnCarrito >= producto.stock
+                    producto.stock < 1 ||
+                    (
+                      cantidadEnCarrito >= producto.stock &&
+                      cantidadTotalCarrito < MAX_PRODUCTOS_POR_PEDIDO
+                    )
                   }
                   onClick={agregarAlCarrito}
                   className="w-full rounded-lg bg-acento px-5 py-3 font-bold text-fondo transition hover:bg-acento-claro disabled:cursor-not-allowed disabled:opacity-50"

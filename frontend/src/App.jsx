@@ -28,6 +28,7 @@ import Mensajes from "./pages/dashboard/Mensajes";
 import SolicitudesServicios from "./pages/dashboard/SolicitudesServicios";
 import ServiciosDashboard from "./pages/dashboard/Servicios";
 import Transacciones from "./pages/dashboard/Transacciones";
+import Graficas from "./pages/dashboard/Graficas";
 import Perfil from "./pages/Perfil";
 import Carrito from "./pages/Carrito";
 import Checkout from "./pages/Checkout";
@@ -108,6 +109,14 @@ const App = () => {
                   element={
                     <RequierePermiso permiso="ventas">
                       <Transacciones />
+                    </RequierePermiso>
+                  }
+                />
+                <Route
+                  path="graficas"
+                  element={
+                    <RequierePermiso permiso="ventas">
+                      <Graficas />
                     </RequierePermiso>
                   }
                 />

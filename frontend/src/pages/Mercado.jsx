@@ -5,6 +5,11 @@ import { useCart } from "../context/useCart";
 import { apiRequest } from "../services/api";
 import { resolverImagenProducto } from "../data/imagenesProducto";
 import { normalizarTextoBusqueda } from "../utils/busqueda";
+import {
+  contarUnidadesEnCarrito,
+  MAX_PRODUCTOS_POR_PEDIDO,
+} from "../utils/limitesCompra";
+import AvisoLimiteCompra from "../components/AvisoLimiteCompra";
 
 const Mercado = () => {
   const { usuario } = useAuth();
@@ -15,6 +20,7 @@ const Mercado = () => {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
   const [imagenesFallidas, setImagenesFallidas] = useState([]);
+  const [mostrarAvisoLimite, setMostrarAvisoLimite] = useState(false);
   const esCliente = usuario?.rol === "Cliente";
   const terminoBusqueda = normalizarTextoBusqueda(busqueda);
   const productosFiltrados = productos.filter((producto) => {
@@ -47,6 +53,11 @@ const Mercado = () => {
 
   const agregarAlCarrito = (producto) => {
     setError("");
+    if (contarUnidadesEnCarrito(carrito) >= MAX_PRODUCTOS_POR_PEDIDO) {
+      setMostrarAvisoLimite(true);
+      return;
+    }
+
     const existente = carrito.find((item) => item.producto_id === producto.id);
     if ((existente?.cantidad ?? 0) >= producto.stock) {
       setError(`No hay más unidades disponibles de ${producto.nombre}.`);
@@ -68,10 +79,7 @@ const Mercado = () => {
     const producto = productos.find((actual) => actual.id === item.producto_id);
     return total + (producto ? producto.precio * item.cantidad : 0);
   }, 0);
-  const cantidadTotalCarrito = carrito.reduce(
-    (total, item) => total + item.cantidad,
-    0,
-  );
+  const cantidadTotalCarrito = contarUnidadesEnCarrito(carrito);
   const cantidadEnCarrito = (productoId) =>
     carrito.find((item) => item.producto_id === productoId)?.cantidad ?? 0;
 
@@ -94,6 +102,10 @@ const Mercado = () => {
       </header>
 
       {error && <p role="alert" className="mb-4 text-center text-red-400">{error}</p>}
+      <AvisoLimiteCompra
+        open={mostrarAvisoLimite}
+        onClose={() => setMostrarAvisoLimite(false)}
+      />
       {esCliente && (
         <section className="mb-8 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-borde bg-tarjeta p-5">
           <div>
@@ -228,7 +240,10 @@ const Mercado = () => {
                   type="button"
                   disabled={
                     producto.stock < 1 ||
-                    cantidadEnCarrito(producto.id) >= producto.stock
+                    (
+                      cantidadEnCarrito(producto.id) >= producto.stock &&
+                      cantidadTotalCarrito < MAX_PRODUCTOS_POR_PEDIDO
+                    )
                   }
                   onClick={() => agregarAlCarrito(producto)}
                   className="mt-2 w-full rounded-lg bg-acento px-4 py-2 font-bold text-fondo transition hover:bg-acento-claro disabled:cursor-not-allowed disabled:opacity-50"

@@ -46,6 +46,11 @@ const Dashboard = () => {
             descripcion: "Revisa estados y referencias de pagos simulados.",
             to: "/dashboard/transacciones",
           },
+          {
+            titulo: "Gráficas",
+            descripcion: "Compara ventas mensuales y unidades por categoría.",
+            to: "/dashboard/graficas",
+          },
         ]
       : []),
     ...(tienePermiso("mensajes")

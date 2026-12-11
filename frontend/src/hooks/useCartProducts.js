@@ -1,5 +1,9 @@
 import { useEffect, useState } from "react";
 import { apiRequest } from "../services/api";
+import {
+  contarUnidadesEnCarrito,
+  MAX_PRODUCTOS_POR_PEDIDO,
+} from "../utils/limitesCompra";
 
 export default function useCartProducts(carrito) {
   const productosIds = carrito
@@ -48,6 +52,8 @@ export default function useCartProducts(carrito) {
   const hayProductosNoDisponibles = items.some(
     (item) => !item.producto || item.cantidad > item.producto.stock,
   );
+  const hayPedidoSobreLimite =
+    contarUnidadesEnCarrito(carrito) > MAX_PRODUCTOS_POR_PEDIDO;
 
   return {
     items,
@@ -55,5 +61,6 @@ export default function useCartProducts(carrito) {
     cargando: Boolean(productosIds) && !datosActuales,
     error: datosActuales ? resultado.error : "",
     hayProductosNoDisponibles,
+    hayPedidoSobreLimite,
   };
 }

@@ -18,6 +18,7 @@ const Checkout = () => {
     cargando,
     error: errorProductos,
     hayProductosNoDisponibles,
+    hayPedidoSobreLimite,
   } = useCartProducts(carrito);
   const [formulario, setFormulario] = useState({
     telefono: "",
@@ -46,6 +47,7 @@ const Checkout = () => {
       !validarFormulario(event.currentTarget) ||
       carrito.length === 0 ||
       hayProductosNoDisponibles ||
+      hayPedidoSobreLimite ||
       cargando ||
       errorProductos
     ) {
@@ -115,6 +117,11 @@ const Checkout = () => {
           {hayProductosNoDisponibles && !cargando && (
             <p role="alert" className="mb-5 text-amber-300">
               Hay productos sin disponibilidad suficiente. Vuelve al carrito para ajustarlos.
+            </p>
+          )}
+          {hayPedidoSobreLimite && !cargando && (
+            <p role="alert" className="mb-5 text-amber-300">
+              El máximo es de 99 productos en total por pedido. Vuelve al carrito para ajustarlo.
             </p>
           )}
 
@@ -260,6 +267,7 @@ const Checkout = () => {
                   cargando ||
                   Boolean(errorProductos) ||
                   hayProductosNoDisponibles ||
+                  hayPedidoSobreLimite ||
                   carrito.length === 0
                 }
                 className="rounded-lg bg-acento px-5 py-3 font-bold text-fondo transition hover:bg-acento-claro disabled:cursor-not-allowed disabled:opacity-50 sm:col-span-2 sm:justify-self-start"

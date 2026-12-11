@@ -48,6 +48,7 @@ const DashboardLayout = () => {
       ? [
           { to: "/dashboard/pedidos", texto: "Pedidos" },
           { to: "/dashboard/transacciones", texto: "Transacciones" },
+          { to: "/dashboard/graficas", texto: "Gráficas" },
         ]
       : []),
     ...(tienePermiso("mensajes")

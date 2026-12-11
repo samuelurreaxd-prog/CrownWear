@@ -32,6 +32,7 @@ from usuarios.models.models import (
 )
 from usuarios.schemas.schemas import (
     ChatRequestIn, EmpleadoPermisosIn, EstadoIn, EstadoPedidoIn,
+    GraficasDashboardOut,
     EstadoSolicitudServicioIn, LoginIn, MensajeIn, MensajeOut, PedidoIn,
     PedidoOut, PasswordResetConfirmIn, PasswordResetRequestIn, PerfilUpdateIn,
     PersonalIn, ProductoIn, ProductoOut, RegistroIn,
@@ -69,6 +70,10 @@ SERVICIOS_INICIALES = (
         "Nuestro equipo revisará tu solicitud y te contactará.",
         "servicio2",
     ),
+)
+ETIQUETAS_MESES = (
+    "ene", "feb", "mar", "abr", "may", "jun",
+    "jul", "ago", "sep", "oct", "nov", "dic",
 )
 
 
@@ -1017,6 +1022,88 @@ def ver_transacciones(
     else:
         verificar_permiso(db, usuario, "ventas")
     return db.scalars(consulta.order_by(Transaccion.id.desc())).all()
+
+
+def consultar_graficas_dashboard(
+    db: Session, hoy: date | None = None
+) -> GraficasDashboardOut:
+    fecha_actual = hoy or date.today()
+    mes_actual = fecha_actual.year * 12 + fecha_actual.month - 1
+    mes_inicio = mes_actual - 11
+    anio_inicio, numero_mes_inicio = divmod(mes_inicio, 12)
+    fecha_inicio = date(anio_inicio, numero_mes_inicio + 1, 1)
+    mes_siguiente = mes_actual + 1
+    anio_siguiente, numero_mes_siguiente = divmod(mes_siguiente, 12)
+    fecha_fin = date(anio_siguiente, numero_mes_siguiente + 1, 1)
+
+    ingresos_por_dia = db.execute(
+        select(Pago.fecha, func.sum(Pago.monto))
+        .where(
+            Pago.estado == "Aprobado",
+            Pago.fecha >= fecha_inicio,
+            Pago.fecha < fecha_fin,
+        )
+        .group_by(Pago.fecha)
+    ).all()
+    totales_mensuales = {}
+    for fecha_pago, total in ingresos_por_dia:
+        clave = (fecha_pago.year, fecha_pago.month)
+        totales_mensuales[clave] = totales_mensuales.get(clave, 0) + int(total or 0)
+
+    ventas_por_mes = []
+    for desplazamiento in range(12):
+        numero_mes = mes_inicio + desplazamiento
+        anio, indice_mes = divmod(numero_mes, 12)
+        mes = indice_mes + 1
+        ventas_por_mes.append(
+            {
+                "anio": anio,
+                "mes": mes,
+                "etiqueta": f"{ETIQUETAS_MESES[mes - 1]} {anio}",
+                "total": totales_mensuales.get((anio, mes), 0),
+            }
+        )
+
+    pedidos_pagados = (
+        select(Pago.pedido_id)
+        .where(
+            Pago.estado == "Aprobado",
+            Pago.fecha >= fecha_inicio,
+            Pago.fecha < fecha_fin,
+        )
+        .distinct()
+    )
+    unidades_por_categoria = {
+        "Buzos": 0,
+        "Chaquetas": 0,
+    }
+    unidades_vendidas = db.execute(
+        select(Producto.categoria, func.sum(PedidoItem.cantidad))
+        .select_from(PedidoItem)
+        .join(Producto, Producto.id == PedidoItem.producto_id)
+        .where(PedidoItem.pedido_id.in_(pedidos_pagados))
+        .group_by(Producto.categoria)
+    ).all()
+    for categoria, unidades in unidades_vendidas:
+        if categoria in unidades_por_categoria:
+            unidades_por_categoria[categoria] = int(unidades or 0)
+
+    return GraficasDashboardOut(
+        ventas_por_mes=ventas_por_mes,
+        unidades_por_categoria=[
+            {"categoria": categoria, "unidades": unidades}
+            for categoria, unidades in unidades_por_categoria.items()
+        ],
+    )
+
+
+@app.get("/dashboard/graficas", response_model=GraficasDashboardOut)
+def ver_graficas_dashboard(
+    db: Session = Depends(get_db),
+    usuario: Persona = Depends(solo("Administrador", "Empleado")),
+):
+    verificar_permiso(db, usuario, "ventas")
+    return consultar_graficas_dashboard(db)
 
 
 @app.get("/transacciones/pedido/{pedido_id}", response_model=TransaccionOut)

@@ -19,6 +19,7 @@ EstadoPedido = Literal["Pendiente de pago", "Realizado", "En proceso", "Entrega"
 TipoDocumento = Literal["C.C", "T.I", "C.E", "Pasaporte", "NIT"]
 PermisoCodigo = Literal["productos", "servicios", "ventas", "mensajes"]
 MetodoPagoSimulado = Literal["Nequi", "Bancolombia", "Efecty", "PSE"]
+MAX_PRODUCTOS_POR_PEDIDO = 99
 
 
 def validar_numero_documento(numero: str) -> str:
@@ -280,10 +281,15 @@ class PedidoIn(BaseModel):
         return valor
 
     @model_validator(mode="after")
-    def validar_productos_unicos(self):
+    def validar_items_pedido(self):
         productos = [item.producto_id for item in self.items]
         if len(productos) != len(set(productos)):
             raise ValueError("No repitas productos en el pedido")
+        if sum(item.cantidad for item in self.items) > MAX_PRODUCTOS_POR_PEDIDO:
+            raise ValueError(
+                "El máximo es de 99 productos en total por pedido. "
+                "Para agregar más, realiza otro pedido."
+            )
         return self
 
 
@@ -346,6 +352,23 @@ class TransaccionOut(BaseModel):
     pago: PagoOut
     cliente: ClienteResumenOut
     model_config = ConfigDict(from_attributes=True)
+
+
+class VentaMensualOut(BaseModel):
+    anio: int
+    mes: int
+    etiqueta: str
+    total: int
+
+
+class UnidadesCategoriaOut(BaseModel):
+    categoria: Categoria
+    unidades: int
+
+
+class GraficasDashboardOut(BaseModel):
+    ventas_por_mes: list[VentaMensualOut]
+    unidades_por_categoria: list[UnidadesCategoriaOut]
 
 
 class MensajeIn(BaseModel):

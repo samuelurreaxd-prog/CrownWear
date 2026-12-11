@@ -20,7 +20,7 @@ El registro y la creación de cuentas de personal también solicitan tipo de doc
 
 ## Pedidos y mensajes
 
-Los clientes pueden confirmar pedidos desde el checkout y consultar su estado en «Mis pedidos». El backend valida y guarda el pedido como pendiente de pago sin descontar existencias. La pantalla ofrece métodos de demostración identificados como Nequi, Bancolombia, Efecty y PSE; no están conectados a esos proveedores ni realizan cobros. Al confirmar, el backend registra la transacción simulada y descuenta el stock de forma atómica. No solicita claves, PIN ni datos financieros. Empleados y administradores con permiso de ventas pueden consultar y gestionar pedidos y transacciones desde el dashboard.
+Los clientes pueden confirmar pedidos desde el checkout y consultar su estado en «Mis pedidos». Se permite comprar hasta 99 unidades en total por pedido; para agregar más, se debe realizar otro pedido. El backend valida este límite y guarda el pedido como pendiente de pago sin descontar existencias. La pantalla ofrece métodos de demostración identificados como Nequi, Bancolombia, Efecty y PSE; no están conectados a esos proveedores ni realizan cobros. Al confirmar, el backend registra la transacción simulada y descuenta el stock de forma atómica. No solicita claves, PIN ni datos financieros. Empleados y administradores con permiso de ventas pueden consultar y gestionar pedidos y transacciones desde el dashboard.
 
 Los servicios, pedidos, detalles de pedido, direcciones de entrega, pagos y transacciones se almacenan en tablas independientes. El backend agrega de forma idempotente los campos de entrega y totales a pedidos existentes, conservando los registros previos.
 

@@ -91,6 +91,30 @@ h1 {
   background: var(--color-acento-claro);
 }
 
+.dashboard-chart-scroll {
+  scrollbar-color: var(--color-acento) var(--color-tarjeta);
+  scrollbar-width: thin;
+}
+
+.dashboard-chart-scroll::-webkit-scrollbar {
+  height: 8px;
+}
+
+.dashboard-chart-scroll::-webkit-scrollbar-track {
+  border-radius: 999px;
+  background: var(--color-tarjeta);
+}
+
+.dashboard-chart-scroll::-webkit-scrollbar-thumb {
+  border: 2px solid var(--color-tarjeta);
+  border-radius: 999px;
+  background: var(--color-acento);
+}
+
+.dashboard-chart-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--color-acento-claro);
+}
+
 .carousel-container {
   position: relative;
   width: 100%;

@@ -1,15 +1,38 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { resolverImagenProducto } from "../data/imagenesProducto";
 import { useCart } from "../context/useCart";
 import useCartProducts from "../hooks/useCartProducts";
+import {
+  contarUnidadesEnCarrito,
+  MAX_PRODUCTOS_POR_PEDIDO,
+} from "../utils/limitesCompra";
+import AvisoLimiteCompra from "../components/AvisoLimiteCompra";
 
 const Carrito = () => {
   const { carrito, setCarrito } = useCart();
-  const { items, subtotal, cargando, error, hayProductosNoDisponibles } =
-    useCartProducts(carrito);
-  const cantidadTotal = carrito.reduce((total, item) => total + item.cantidad, 0);
+  const [mostrarAvisoLimite, setMostrarAvisoLimite] = useState(false);
+  const {
+    items,
+    subtotal,
+    cargando,
+    error,
+    hayProductosNoDisponibles,
+    hayPedidoSobreLimite,
+  } = useCartProducts(carrito);
+  const cantidadTotal = contarUnidadesEnCarrito(carrito);
 
   const cambiarCantidad = (producto, cantidad) => {
+    const cantidadActual =
+      carrito.find((item) => item.producto_id === producto.id)?.cantidad ?? 0;
+    if (
+      cantidad > cantidadActual &&
+      cantidadTotal - cantidadActual + cantidad >
+      MAX_PRODUCTOS_POR_PEDIDO
+    ) {
+      setMostrarAvisoLimite(true);
+      return;
+    }
     if (cantidad > producto.stock) return;
     setCarrito((actuales) =>
       cantidad < 1
@@ -28,6 +51,10 @@ const Carrito = () => {
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-12">
+      <AvisoLimiteCompra
+        open={mostrarAvisoLimite}
+        onClose={() => setMostrarAvisoLimite(false)}
+      />
       <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-sm font-semibold uppercase tracking-[0.2em] text-acento">
@@ -124,7 +151,10 @@ const Carrito = () => {
                           <button
                             type="button"
                             aria-label={`Agregar una unidad de ${item.producto.nombre}`}
-                            disabled={item.cantidad >= item.producto.stock}
+                            disabled={
+                              item.cantidad >= item.producto.stock &&
+                              cantidadTotal < MAX_PRODUCTOS_POR_PEDIDO
+                            }
                             onClick={() =>
                               cambiarCantidad(item.producto, item.cantidad + 1)
                             }
@@ -190,6 +220,11 @@ const Carrito = () => {
             {hayProductosNoDisponibles ? (
               <p className="mt-5 text-sm text-amber-300">
                 Ajusta o elimina los productos no disponibles antes de continuar.
+              </p>
+            ) : hayPedidoSobreLimite ? (
+              <p className="mt-5 text-sm text-amber-300">
+                El máximo es de 99 productos en total por pedido. Retira algunos
+                productos o realiza otro pedido.
               </p>
             ) : (
               <Link
