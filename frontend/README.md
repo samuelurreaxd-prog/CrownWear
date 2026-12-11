@@ -17,13 +17,13 @@ npm run build
 
 ## Conexión con el backend
 
-El frontend usa `http://localhost:8000` como dirección predeterminada de la API. Para cambiarla, crea `frontend/.env.local` con:
+En desarrollo local, el frontend usa `http://localhost:8000` como dirección predeterminada de la API. Para cambiarla, crea `frontend/.env.local` con:
 
 ```env
 VITE_API_URL=http://localhost:8000
 ```
 
-Inicia el backend por separado y asegúrate de que su base de datos esté disponible antes de iniciar sesión o abrir el mercado y los dashboards.
+En producción, el frontend usa `https://crownwear0.onrender.com` como URL de la API. Si cambia, configura `VITE_API_URL` en el entorno de compilación del frontend con el origen HTTPS público del backend (sin `/docs`) y vuelve a desplegar el frontend. El frontend publicado no usa `localhost` como alternativa. Inicia el backend por separado en desarrollo y asegúrate de que su base de datos esté disponible antes de iniciar sesión o abrir el mercado y los dashboards.
 
 ## Imágenes de productos
 
